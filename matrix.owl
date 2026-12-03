@@ -1,0 +1,57 @@
+face "matrix" {
+  // Matrix digital rain as a full-screen live face.
+  meta { owl: 19; description: "Full-screen Matrix digital rain"; version: "1.0"; license: "MIT"; category: "fun" }
+
+  // The rain falls at most 16 rows a second, so 20 frames show every step.
+  fps: 20
+  statusBar: false
+  edge: true
+  padding: 0
+
+  let mono = "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf"
+  let glyphs = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ012345789Z:.=*+-<>¦|"
+  let ink = mix(green, foreground, 0.15)
+  let hot = mix(foreground, green, 0.2)
+
+  let W = tileWidth ?? 412
+  let H = tileHeight ?? 900
+  let rowH = 16
+  let colW = 18
+  let rows = floor(H / rowH) + 1
+  let cols = range(floor(W / colW) + 1).filter(c => hash(c, 5) < 0.85).map(c => {
+    c: c,
+    x: c * colW + colW / 2,
+    speed: 6 + hash(c, 1) * 10,
+    tail: 7 + floor(hash(c, 2) * 12),
+    period: rows + 20 + floor(hash(c, 3) * rows * 0.6),
+    start: hash(c, 4) * rows * 2,
+    flicker: 1 + hash(c, 6) * 3
+  })
+
+  Box {
+    fill: true
+
+    Canvas {
+      fill: true
+
+      for d in cols {
+        let head = floor((time * d.speed + d.start) % d.period)
+        for k in range(d.tail) {
+          let r = head - k
+          if r >= 0 && r < rows {
+            let y = r * rowH + rowH / 2
+            let g = floor(hash(d.c, r) * 997 + time * d.flicker) % len(glyphs)
+            // The head is brightest; the tail fades into darkness.
+            if k == 0 {
+              text(sub(glyphs, g, g + 1), d.x, y, size: 18, align: center, font: mono, color: hot)
+            }
+            text(sub(glyphs, g, g + 1), d.x, y, size: 14, align: center, font: mono, color: k == 0 ? alpha(green, 0.25) : alpha(green, (1 - k / d.tail) * 0.85))
+          }
+        }
+      }
+
+      // A vignette: the rain sinks into the dark at the edges.
+      rect(0, 0, width, height, fill: radial(width / 2, height * 0.42, max(width, height) * 0.75, [alpha(#000000, 0), alpha(#000000, 0), alpha(#000000, 0.7)]))
+    }
+  }
+}
