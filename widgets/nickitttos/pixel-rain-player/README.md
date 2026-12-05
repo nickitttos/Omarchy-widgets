@@ -7,9 +7,7 @@ A **neon pixel-rain music player** widget for
 
 The tile becomes a dark neon screen: **falling square pixels** in bright **blue `#00D4FF`**, **pink `#FF4FD8`** and **white `#FFFFFF`**, with scanline-free vignette, pixel frame, and a pixel equalizer. On top it shows what is **currently playing** on the phone and gives you **stylized pixel controls**. It does **not** record audio; it reads Android's media session.
 
-![Pixel Rain Player preview](preview.png)
-
-*Preview rendered by `owl-check` with live data; in the repo it is `preview.png`.*
+*Pixel-rain live `Canvas`; no PNG preview file in this folder. `owl-check` can still render a temporary PNG to `~/.config/omalauncher/widgets/.preview/`.*
 
 ---
 
@@ -105,14 +103,14 @@ A `Control` component = **neon pixel button**, not a plain glyph. `size`, `align
 
 **From this repo (store layout):** this file is `widgets/nickitttos/pixel-rain-player/widget.owl`. A face would be `faces/…`, an app `apps/…`; this is a **widget**.
 
-**Widget store / sharing:** long-press the tile → **share** → *create pull request with agent* / *open GitHub issue*, or share as link/QR. Store standard: `widgets/<github-username>/pixel-rain-player/widget.owl`, lowercase letters/digits/dashes; `meta` `description` 10–200 chars + `version` + `license` + `category` (`media`) + `owl`; no personal data; `preview.png` next to it <300 KB; `strings`; `size`; **raise `version`** for updates. `docs/sharing.md` in omalauncher.
+**Widget store / sharing:** long-press the tile → **share** → *create pull request with agent* / *open GitHub issue*, or share as link/QR. Store standard: `widgets/<github-username>/pixel-rain-player/widget.owl`, lowercase letters/digits/dashes; `meta` `description` 10–200 chars + `version` + `license` + `category` (`media`) + `owl`; no personal data; no PNG preview file required; `strings`; `size`; **raise `version`** for updates. `docs/sharing.md` in omalauncher.
 
 ---
 
 ## Publishing / updating
 
 - `meta { owl: 23; description: "…"; version: "1.1"; license: "MIT"; category: "media" }`.
-- Only `widget.owl`, `preview.png`, `README.md`, (root `LICENSE`) inside. No extra files. `preview.png` <300 KB.
+- Only `widget.owl`, `README.md`, (root `LICENSE`) inside; no PNG preview file. No extra files.
 - `owl-check` first. No `runtime` warnings. `strings.en` complete.
 - Higher `version` for updates.
 

@@ -132,5 +132,5 @@ title/artist/album/app/package, progress, `canSeek`, `speed`, `art`, `actions`),
 (`previous`, `toggle`, `next`, `open`, `media("seek",...)`, `media("action",...)`), `size: 4x3`,
 `minSize: 3x2`, `meta { owl: 23; category: "media"; license: "MIT"; version: "1.1" }`, `strings`,
 no Linux, no `requires`, no personal data; needs **notification access** for `android.media`.
-Preview: `widgets/nickitttos/pixel-rain-player/preview.png`. See
+No PNG preview file in `widgets/nickitttos/pixel-rain-player/`. See
 [`widgets/nickitttos/pixel-rain-player/README.md`](widgets/nickitttos/pixel-rain-player/README.md).
