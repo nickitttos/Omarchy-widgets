@@ -1,0 +1,409 @@
+widget "pixel rain player" {
+  // Neon pixel-rain player: falling pixels in blue/pink/white over a dark screen,
+  // showing what's playing on the phone (android.media) with play/pause/skip + seek.
+  page: 1
+  order: 21
+  size: 4x3
+  minSize: 3x2
+
+  meta {
+    owl: 23
+    description: "Neon pixel-rain music player: falling blue/pink/white pixels, full track description, progress and styled controls"
+    version: "1.1"
+    license: "MIT"
+    category: "media"
+  }
+
+  // Own text in `strings` (owl 16); only names from android.media stay as they come.
+  strings {
+    en {
+      title: "PIXEL RAIN"
+      playing: "PLAYING"
+      paused: "PAUSED"
+      idle: "IDLE"
+      notificationTitle: "NOTIFICATION ACCESS NEEDED"
+      notificationText: "Allow notification access so the launcher can see what's playing. Tap to open the setting."
+      nothingPlaying: "nothing playing"
+      startMusic: "start music in any app"
+      media: "media"
+    }
+  }
+
+  // More frames while music plays, fewer when idle or in battery saver.
+  fps: modes.saver ? 12 : (m.playing == true ? 30 : 8)
+  source modes = android.modes
+
+  // {available, playing, title, artist, album, app, package, position, duration, art, canSeek, speed, actions}.
+  // Android only shares other apps' sessions with notification access; without it, available is false.
+  source m = android.media
+
+  // Neon palette: bright blue, bright pink, white over near-black.
+  let neonBlue = #00D4FF
+  let neonPink = #FF4FD8
+  let neonWhite = #FFFFFF
+  let ink = #FFFFFF
+  let panel = #050011
+  let pix = 4
+
+  let allowed = m == null || m.available != false
+  let has = m != null && m.title != null
+  let playing = m.playing == true
+  let dur = num(m.duration, 0)
+  let pos = dur > 0 ? clamp(num(m.position, 0), 0, dur) : num(m.position, 0)
+  let art = clamp((tileHeight ?? 150) - 56, 44, 150)
+  let narrow = (tileWidth ?? 999) < 190
+  let speedNow = num(m.speed, 1)
+
+  // Track description of what's currently playing.
+  // android.media has no arbitrary `description` field; this is assembled from real metadata.
+  let trackTitle = m.title ?? ""
+  let trackArtist = m.artist ?? ""
+  let trackAlbum = m.album ?? ""
+  let trackApp = m.app ?? str.media
+  let trackPackage = m.package ?? ""
+  let trackSource = trackPackage == "" ? trackApp : "${trackApp} · ${trackPackage}"
+  let trackDescription = [trackArtist, trackAlbum, trackSource].filter(x => x != null && x != "").join(" · ")
+  let trackActions = m.actions ?? []
+
+  // Falling pixels. Each column has its own speed/tail/period from `hash`, stable per column.
+  component PixelRain() {
+    Canvas {
+      fill: true
+
+      // dark neon background
+      rect(0, 0, width, height, fill: panel)
+
+      let p = pix
+      let rows = floor(height / p) + 1
+      let colsN = floor(width / p) + 1
+
+      // pixel rain
+      for c in range(colsN) {
+        let x = c * p
+        let speed = 12 + hash(c, 1) * 46          // pixels per second
+        let period = rows + 8 + floor(hash(c, 2) * 16)
+        let head = floor((time * speed / p + hash(c, 4) * period) % period)
+        let tail = 3 + floor(hash(c, 5) * 5)
+        for k in range(tail) {
+          let r = head - k
+          if r >= 0 && r < rows {
+            let y = r * p
+            let hot = k == 0
+            let color = hot ? neonWhite : (hash(c + r, k) < 0.5 ? neonBlue : neonPink)
+            let a = hot ? 0.95 : (1 - k / tail) * 0.68
+            // head pixel a bit larger; body square pixels
+            rect(x, y, p - 1, p - 1, fill: alpha(color, a))
+            if hot {
+              rect(x - 1, y - 1, p + 1, p + 1, stroke: alpha(neonWhite, 0.55), width: 1)
+            }
+          }
+        }
+      }
+
+      // neon vignette
+      rect(0, 0, width, height, fill: radial(width / 2, height / 2, max(width, height) * 0.72, [alpha(#000000, 0), alpha(#000000, 0), alpha(#000000, 0.55)]))
+      // neon border glow
+      rect(1, 1, width - 2, height - 2, stroke: alpha(neonBlue, 0.55), width: 1, radius: 6 * corners)
+      rect(3, 3, width - 6, height - 6, stroke: alpha(neonPink, 0.30), width: 1, radius: 5 * corners)
+    }
+  }
+
+  component Bars() {
+    Canvas {
+      width: 16
+      height: 14
+      for i in range(4) {
+        let h = 3 + (sin(time * (5 + i * 1.7) + i * 2) * 0.5 + 0.5) * (height - 3)
+        let c = i % 2 == 0 ? neonPink : neonBlue
+        rect(i * 4, height - h, 3, h, radius: 0, fill: c)
+      }
+    }
+  }
+
+  component Clock(s) {
+    Text {
+      text: s == null ? "" : "${floor(s / 60)}:${pad(floor(s % 60), 2, "0")}"
+      font: mono
+      fontSize: 10
+      fontWeight: 700
+      color: alpha(ink, 0.85)
+      maxLines: 1
+    }
+  }
+
+  component Bar() {
+    if m.canSeek == true {
+      Slider {
+        value: pos
+        max: dur
+        color: neonPink
+        track: alpha(neonBlue, 0.25)
+        height: 16
+        onChange: media("seek", value)
+      }
+    } else {
+      Progress {
+        value: pos
+        max: dur
+        color: neonPink
+        track: alpha(neonBlue, 0.25)
+        height: 8
+        animate value: tween(900ms, "linear")
+      }
+    }
+  }
+
+  // Stylized neon pixel buttons. `active` lights the border + fill; `tint` picks the color.
+  component Control(kind, big = false, tint = neonPink, active = false) {
+    Box {
+      size: big ? 46 : 36
+      align: center
+      padding: 0
+      background: active ? alpha(tint, 0.22) : alpha(panel, 0.78)
+      border: 2
+      borderColor: active ? tint : alpha(tint, 0.58)
+      radius: 0
+      ripple: true
+      onTap: media(kind)
+      animate background: tween(160ms, "ease")
+      animate opacity: tween(160ms, "ease")
+
+      // pixel corner brackets
+      Canvas {
+        let cx = width / 2
+        let cy = height / 2
+        let d = min(width, height)
+        let strokeCol = tint
+
+        // frame
+        rect(2, 2, width - 4, height - 4, radius: 0, fill: alpha(#000000, 0.0), stroke: alpha(strokeCol, active ? 0.95 : 0.55), width: 1)
+        // corner pixels
+        rect(2, 2, 4, 4, fill: strokeCol)
+        rect(width - 6, 2, 4, 4, fill: strokeCol)
+        rect(2, height - 6, 4, 4, fill: strokeCol)
+        rect(width - 6, height - 6, 4, 4, fill: strokeCol)
+
+        if kind == "toggle" {
+          // pixel disc button
+          rect(cx - d * 0.34, cy - d * 0.34, d * 0.68, d * 0.68, radius: 0, fill: active ? alpha(strokeCol, 0.28) : alpha(strokeCol, 0.14), stroke: strokeCol, width: 2)
+          if active || m.playing == true {
+            // pause: two pixel bars
+            rect(cx - d * 0.14, cy - d * 0.18, d * 0.10, d * 0.36, radius: 0, fill: neonWhite)
+            rect(cx + d * 0.04, cy - d * 0.18, d * 0.10, d * 0.36, radius: 0, fill: neonWhite)
+          } else {
+            // play: pixel triangle
+            path([[cx - d * 0.12, cy - d * 0.22], [cx + d * 0.24, cy], [cx - d * 0.12, cy + d * 0.22]], closed: true, fill: neonWhite)
+          }
+        } else if kind == "previous" || kind == "next" {
+          let dir = kind == "next" ? 1 : -1
+          path([[cx - d * 0.20 * dir, cy - d * 0.22], [cx + d * 0.10 * dir, cy], [cx - d * 0.20 * dir, cy + d * 0.22]], closed: true, fill: strokeCol)
+          rect(dir > 0 ? cx + d * 0.10 : cx - d * 0.18, cy - d * 0.22, d * 0.08, d * 0.44, radius: 0, fill: strokeCol)
+        } else if kind == "open" {
+          // pixel "open app" arrow
+          path([[cx - d * 0.22, cy - d * 0.22], [cx + d * 0.22, cy], [cx - d * 0.22, cy + d * 0.22]], closed: true, fill: strokeCol)
+          rect(cx - d * 0.30, cy - d * 0.06, d * 0.18, d * 0.12, radius: 0, fill: strokeCol)
+        }
+      }
+    }
+  }
+
+  // Small stylized chip for one of the player's own actions (m.actions), pressed with media("action", id).
+  component ActionChip(a) {
+    Box {
+      padding: [8, 6]
+      background: alpha(neonBlue, 0.14)
+      border: 1
+      borderColor: alpha(neonBlue, 0.55)
+      radius: 0
+      ripple: true
+      onTap: media("action", a.id)
+      animate background: tween(160ms, "ease")
+      Text { text: upper(a.title ?? ""); font: mono; fontSize: 10; fontWeight: 700; color: neonWhite; maxLines: 1 }
+    }
+  }
+
+  component Art(src, d) {
+    Box {
+      size: d
+      radius: 4 * corners
+      clip: true
+      align: center
+      border: 2
+      borderColor: neonPink
+      background: panel
+      if src != null {
+        Image { src: src; fit: cover; fill: true }
+      } else {
+        Canvas {
+          rect(0, 0, width, height, fill: linear(0, 0, width, height, [alpha(neonBlue, 0.45), alpha(neonPink, 0.45), alpha(#000000, 0.85)]))
+          // pixel note
+          let s = d / 18
+          for i in range(4) {
+            rect(width / 2 - s, height / 2 - s * 3 + i * s, s, s, fill: neonWhite)
+          }
+          rect(width / 2 - s, height / 2 - s * 3, s * 3, s, fill: neonWhite)
+          rect(width / 2 + s, height / 2 - s * 3, s, s * 3, fill: neonWhite)
+        }
+      }
+    }
+  }
+
+  component AppLine() {
+    Row {
+      align: center
+      gap: 6
+      if playing { Bars { } }
+      Text {
+        text: upper(lower(m.app ?? str.media))
+        font: mono
+        fontSize: 10
+        fontWeight: 700
+        letterSpacing: 1.2
+        color: playing ? neonPink : alpha(neonBlue, 0.85)
+        maxLines: 1
+        weight: 1
+      }
+      if speedNow != 1 {
+        Text { text: "${speedNow}x"; font: mono; fontSize: 10; color: neonBlue; maxLines: 1 }
+      }
+    }
+  }
+
+  Box {
+    fill: true
+    padding: 0
+    background: panel
+    radius: 8 * corners
+    clip: true
+    onTap: media("open")
+
+    PixelRain { }
+
+    // readable panel over the rain
+    Column {
+      fill: true
+      padding: 12
+      gap: 8
+
+      // header
+      Row {
+        align: center
+        gap: 8
+        Canvas { width: 3; height: 14; rect(0, 0, 3, 14, fill: neonPink); rect(4, 0, 3, 14, fill: neonBlue) }
+        Text {
+          text: str.title
+          font: mono
+          fontSize: 11
+          fontWeight: 700
+          letterSpacing: 2
+          color: neonWhite
+          maxLines: 1
+        }
+        Spacer { weight: 1 }
+        Text {
+          text: playing ? str.playing : (has ? str.paused : str.idle)
+          font: mono
+          fontSize: 10
+          fontWeight: 700
+          letterSpacing: 1
+          color: playing ? neonPink : neonBlue
+          maxLines: 1
+        }
+      }
+
+      if !allowed {
+        // notification access needed for android.media
+        Column {
+          weight: 1
+          justify: center
+          gap: 6
+          background: alpha(panel, 0.78)
+          radius: 6 * corners
+          padding: 12
+          border: 1
+          borderColor: alpha(neonPink, 0.55)
+          Text { text: str.notificationTitle; font: mono; fontSize: 12; fontWeight: 700; color: neonPink; maxLines: 2 }
+          Text { text: str.notificationText; fontSize: 11; color: alpha(ink, 0.85); maxLines: 3 }
+        }
+      } else if !has {
+        // nothing playing
+        Row {
+          weight: 1
+          align: center
+          gap: 12
+          if !narrow { Art { src: null; d: art } }
+          Column {
+            weight: 1
+            gap: 4
+            background: alpha(panel, 0.78)
+            radius: 6 * corners
+            padding: 10
+            border: 1
+            borderColor: alpha(neonBlue, 0.45)
+            Text { text: str.nothingPlaying; fontSize: 14; fontWeight: 700; color: neonWhite; maxLines: 1 }
+            Text { text: str.startMusic; fontSize: 11; color: alpha(neonBlue, 0.9); maxLines: 1 }
+          }
+        }
+      } else {
+        // now playing
+        Row {
+          weight: 1
+          align: center
+          gap: 12
+          if !narrow { Art { src: m.art; d: art } }
+          Column {
+            weight: 1
+            gap: 4
+            background: alpha(panel, 0.78)
+            radius: 6 * corners
+            padding: 10
+            border: 1
+            borderColor: alpha(playing ? neonPink : neonBlue, 0.45)
+            AppLine { }
+            Text { text: upper(trackTitle); fontSize: 15; fontWeight: 700; color: neonWhite; maxLines: narrow ? 2 : 1; letterSpacing: 0.5 }
+            Text { text: trackDescription; fontSize: 11; color: alpha(neonBlue, 0.95); maxLines: narrow ? 1 : 2 }
+          }
+        }
+
+        // progress
+        if dur > 0 {
+          Column {
+            gap: 4
+            Bar { }
+            Row {
+              align: center
+              gap: 4
+              Clock { s: pos }
+              Spacer { weight: 1 }
+              Clock { s: dur }
+            }
+          }
+        }
+
+        // styled controls
+        Row {
+          align: center
+          gap: 6
+          Spacer { weight: 1 }
+          Control { kind: "previous"; tint: neonBlue }
+          Control { kind: "toggle"; big: true; tint: neonWhite; active: playing }
+          Control { kind: "next"; tint: neonBlue }
+          Spacer { weight: 1 }
+          Control { kind: "open"; tint: neonPink }
+        }
+
+        // app's own media actions (like, shuffle, repeat, skip 30s...) when provided
+        if len(trackActions) > 0 {
+          Row {
+            align: center
+            gap: 6
+            wrap: true
+            for a in trackActions key a.id {
+              ActionChip { a: a }
+            }
+          }
+        }
+      }
+    }
+  }
+}

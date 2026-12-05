@@ -121,3 +121,16 @@ over **4000** drawing calls or **1000** nodes would be trimmed; `matrix` stays w
 
 **MIT** — see [`LICENSE`](LICENSE) and `meta.license`. The referenced **JetBrains Mono** font is
 **SIL OFL 1.1** (not bundled here; downloaded at runtime).
+
+---
+
+## 🎵 Pixel Rain Player
+
+**`widgets/nickitttos/pixel-rain-player/widget.owl`** — a neon **pixel-rain** music player tile:
+falling blue/pink/white pixels, full track description of what's currently playing (`android.media`:
+title/artist/album/app/package, progress, `canSeek`, `speed`, `art`, `actions`), styled pixel controls
+(`previous`, `toggle`, `next`, `open`, `media("seek",...)`, `media("action",...)`), `size: 4x3`,
+`minSize: 3x2`, `meta { owl: 23; category: "media"; license: "MIT"; version: "1.1" }`, `strings`,
+no Linux, no `requires`, no personal data; needs **notification access** for `android.media`.
+Preview: `widgets/nickitttos/pixel-rain-player/preview.png`. See
+[`widgets/nickitttos/pixel-rain-player/README.md`](widgets/nickitttos/pixel-rain-player/README.md).
