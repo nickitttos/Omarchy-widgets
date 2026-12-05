@@ -45,7 +45,7 @@ The widget shows **`trackTitle`** + **`trackDescription`** of the **currently pl
 - `trackPackage` = `m.package`
 - `trackSource` = `app · package`
 - `trackDescription` = `artist · album · app · package`, empty fields dropped
-- `trackActions` = `m.actions ?? []`
+- `trackActions` = `m.actions ?? []`, filtered to hide **like / dislike / unlike / favorite / thumbs / not interested / нравится / не нравится / лайк / дизлайк / избранное** rows
 
 > **Important honesty note:** `android.media` has **no arbitrary `description` field**. The “track description” is assembled from real metadata (`title`, `artist`, `album`, `app`, `package`), not invented. Also, this widget **does not capture audio**; it reads the media session and can send controls.
 
@@ -62,7 +62,7 @@ A `Control` component = **neon pixel button**, not a plain glyph. `size`, `align
 - **`next`** → `media("next")`, tint **blue**.
 - **`open`** → `media("open")`, tint **pink**, opens the player's own screen when provided else the app.
 - **Seek** `Slider { value: pos; max: dur; onChange: media("seek", value) }` when `m.canSeek == true`, else `Progress`, neon `color`/`track`, `animate value`.
-- **`ActionChip`** — stylized chip for each `m.actions` item, `media("action", a.id)`. `m.speed` is shown; `media("speed", …)` is supported by OWL but not surfaced as a button.
+- **`ActionChip`** — stylized chip for each filtered `trackActions` item, `media("action", a.id)`. `m.speed` is shown; `media("speed", …)` is supported by OWL but not surfaced as a button.
 - **Tile tap** → `media("open")`.
 
 `media("toggle" | "play" | "pause" | "next" | "previous" | "open")`, `media("seek", seconds)`, `media("speed", x)`, `media("action", id)`. Apps that can't seek ignore seek; live streams `canSeek=false`. Apps that don't expose actions `m.actions=[]`. Action the app no longer shows does nothing.
@@ -71,7 +71,7 @@ A `Control` component = **neon pixel button**, not a plain glyph. `size`, `align
 
 ## Pixel rain
 
-`Canvas`, `rect` squares, `pix: 4`, dark `#050011`, `hash(c, seed)`, per-column `speed`, `period`, `start`, `tail`, `head`, `time`. Head white + stroke, tail blue/pink fading. Neon **vignette** `radial`, neon **border**, no faint pixel grid/scanlines for performance. `fps: modes.saver ? 12 : (m.playing == true ? 30 : 8)`. `source modes = android.modes`. No external font, no images from network (only optional `m.art` from the player).
+`Canvas`, `rect` squares, `pix: 8`, dark `#050011`, `hash(c, seed)`, per-column `speed`, `period`, `start`, `tail`, `head`, `time`. Head white + stroke, tail blue/pink fading. Neon **vignette** `radial`, neon **border**, no faint pixel grid/scanlines for performance. `fps: modes.saver ? 12 : (m.playing == true ? 30 : 8)`. `source modes = android.modes`. No external font, no images from network (only optional `m.art` from the player).
 
 ---
 

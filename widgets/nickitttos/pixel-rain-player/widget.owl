@@ -43,7 +43,7 @@ widget "pixel rain player" {
   let neonWhite = #FFFFFF
   let ink = #FFFFFF
   let panel = #050011
-  let pix = 4
+  let pix = 8
 
   let allowed = m == null || m.available != false
   let has = m != null && m.title != null
@@ -63,7 +63,19 @@ widget "pixel rain player" {
   let trackPackage = m.package ?? ""
   let trackSource = trackPackage == "" ? trackApp : "${trackApp} · ${trackPackage}"
   let trackDescription = [trackArtist, trackAlbum, trackSource].filter(x => x != null && x != "").join(" · ")
-  let trackActions = m.actions ?? []
+  // Keep player actions, but hide like/dislike / favorite / thumbs rows from m.actions.
+  let trackActions = (m.actions ?? []).filter(a =>
+    !contains(lower(join([a.title ?? "", a.id ?? ""], " ")), "like") &&
+    !contains(lower(join([a.title ?? "", a.id ?? ""], " ")), "fav") &&
+    !contains(lower(join([a.title ?? "", a.id ?? ""], " ")), "thumb") &&
+    !contains(lower(join([a.title ?? "", a.id ?? ""], " ")), "not a fan") &&
+    !contains(lower(join([a.title ?? "", a.id ?? ""], " ")), "not a fan".replace(" ", "_")) &&
+    !contains(lower(join([a.title ?? "", a.id ?? ""], " ")), "not interested") &&
+    !contains(lower(join([a.title ?? "", a.id ?? ""], " ")), "not_interested") &&
+    !contains(lower(join([a.title ?? "", a.id ?? ""], " ")), "нрав") &&
+    !contains(lower(join([a.title ?? "", a.id ?? ""], " ")), "лайк") &&
+    !contains(lower(join([a.title ?? "", a.id ?? ""], " ")), "серд")
+  )
 
   // Falling pixels. Each column has its own speed/tail/period from `hash`, stable per column.
   component PixelRain() {
