@@ -43,7 +43,7 @@ widget "pixel rain player" {
   let neonWhite = #FFFFFF
   let ink = #FFFFFF
   let panel = #050011
-  let pix = 8
+  let pix = 10
 
   let allowed = m == null || m.available != false
   let has = m != null && m.title != null

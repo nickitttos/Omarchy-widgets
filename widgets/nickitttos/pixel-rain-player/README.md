@@ -71,7 +71,7 @@ A `Control` component = **neon pixel button**, not a plain glyph. `size`, `align
 
 ## Pixel rain
 
-`Canvas`, `rect` squares, `pix: 8`, dark `#050011`, `hash(c, seed)`, per-column `speed`, `period`, `start`, `tail`, `head`, `time`. Head white + stroke, tail blue/pink fading. Neon **vignette** `radial`, neon **border**, no faint pixel grid/scanlines for performance. `fps: modes.saver ? 12 : (m.playing == true ? 30 : 8)`. `source modes = android.modes`. No external font, no images from network (only optional `m.art` from the player).
+`Canvas`, `rect` squares, `pix: 10`, dark `#050011`, `hash(c, seed)`, per-column `speed`, `period`, `start`, `tail`, `head`, `time`. Head white + stroke, tail blue/pink fading. Neon **vignette** `radial`, neon **border**, no faint pixel grid/scanlines for performance. `fps: modes.saver ? 12 : (m.playing == true ? 30 : 8)`. `source modes = android.modes`. No external font, no images from network (only optional `m.art` from the player).
 
 ---
 
